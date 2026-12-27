@@ -1,0 +1,20 @@
+# The database that Slowpoke fills with test data. Separate from compose.yaml,
+# so it can never touch the data of a local Spliit.
+name: spliit-slowpoke
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: slowpoke
+      POSTGRES_DB: spliit
+    ports:
+      - 127.0.0.1:55433:5432
+    # The default 64 MB of shared memory is too small for large queries.
+    shm_size: 512mb
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d spliit']
+      interval: 1s
+      timeout: 5s
+      retries: 60
