@@ -2,11 +2,14 @@
 /** Opens /groups/[groupId]/expenses/[expenseId]/edit */
 const flow = {
   run: async ({ page, url, data }) => {
-    const group = data.rows("Group", 1)[0];
-    const expense = data.childrenOf("Participant", 0, "Expense")[0];
-    await page.goto(`${url}/groups/${group.id}/expenses/${expense.id}/edit`);
-    await page.getByRole("heading", { name: "pocket apple arrow", exact: true }).first().waitFor();
+    const group = data.rows('Group', 1)[0]
+    const expense = data.childrenOf('Group', 0, 'Expense')[0]
+    await page.goto(`${url}/groups/${group.id}/expenses/${expense.id}/edit`)
+    await page
+      .getByText('pepper jungle pocket', { exact: true })
+      .first()
+      .waitFor()
   },
-};
+}
 
-export default flow;
+export default flow

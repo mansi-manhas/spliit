@@ -2,10 +2,13 @@
 /** Opens /groups/[groupId]/information */
 const flow = {
   run: async ({ page, url, data }) => {
-    const group = data.rows("Group", 1)[0];
-    await page.goto(`${url}/groups/${group.id}/information`);
-    await page.getByRole("heading", { name: "pocket apple arrow", exact: true }).first().waitFor();
+    const group = data.rows('Group', 1)[0]
+    await page.goto(`${url}/groups/${group.id}/information`)
+    await page
+      .getByText('No group information yet.', { exact: true })
+      .first()
+      .waitFor()
   },
-};
+}
 
-export default flow;
+export default flow

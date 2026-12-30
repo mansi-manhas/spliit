@@ -2,9 +2,12 @@
 /** Opens /groups */
 const flow = {
   run: async ({ page, url }) => {
-    await page.goto(`${url}/groups`);
-    await page.getByText("You have not visited any group recently.", { exact: true }).first().waitFor();
+    await page.goto(`${url}/groups`)
+    await page
+      .getByText('You have not visited any group recently.', { exact: true })
+      .first()
+      .waitFor()
   },
-};
+}
 
-export default flow;
+export default flow
