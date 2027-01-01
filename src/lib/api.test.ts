@@ -1,13 +1,13 @@
-import { getGroupExpenses, updateExpense } from './api'
+import { getGroupExpenses, updateExpense, updateGroup } from './api'
 import { prisma } from './prisma'
-import { ExpenseFormValues } from './schemas'
+import { ExpenseFormValues, GroupFormValues } from './schemas'
 
 jest.mock('./prisma', () => ({
   prisma: {
     $transaction: jest.fn(),
     activity: { create: jest.fn() },
     expense: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-    group: { findUnique: jest.fn() },
+    group: { findUnique: jest.fn(), update: jest.fn() },
     recurringExpenseLink: { findMany: jest.fn() },
   },
 }))
@@ -313,6 +313,60 @@ describe('updateExpense', () => {
     expect(link?.update).toEqual({
       nextExpenseDate: new Date(Date.UTC(2025, 0, 22)),
       anchorDay: null,
+    })
+  })
+})
+
+describe('updateGroup', () => {
+  const alice = { id: 'participant-1', name: 'Alice' }
+  const bob = { id: 'participant-2', name: 'Bob' }
+
+  async function participantsUpdate(
+    participants: GroupFormValues['participants'],
+  ) {
+    jest.mocked(prisma.group.findUnique).mockResolvedValue({
+      id: 'group-1',
+      participants: [alice, bob],
+    } as never)
+    await updateGroup('group-1', {
+      name: 'New name',
+      currency: '$',
+      participants,
+    } as GroupFormValues)
+    const { data } = jest.mocked(prisma.group.update).mock.calls[0][0]
+    expect(data.name).toBe('New name')
+    return data.participants
+  }
+
+  beforeEach(() => jest.clearAllMocks())
+
+  it('sends no participant updates when only the group changes', async () => {
+    expect(await participantsUpdate([alice, bob])).toEqual({
+      deleteMany: [],
+      updateMany: [],
+      createMany: { data: [] },
+    })
+  })
+
+  it('still renames a participant', async () => {
+    const update = await participantsUpdate([
+      alice,
+      { id: bob.id, name: 'Robert' },
+    ])
+
+    expect(update?.updateMany).toContainEqual({
+      where: { id: bob.id },
+      data: { name: 'Robert' },
+    })
+  })
+
+  it('still adds and removes participants when nobody is renamed', async () => {
+    const update = await participantsUpdate([alice, { name: 'Carol' }])
+
+    expect(update).toEqual({
+      deleteMany: [bob],
+      updateMany: [],
+      createMany: { data: [{ id: expect.any(String), name: 'Carol' }] },
     })
   })
 })

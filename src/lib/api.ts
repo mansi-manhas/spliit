@@ -364,6 +364,18 @@ export async function updateGroup(
 
   await logActivity(groupId, ActivityType.UPDATE_GROUP, { participantId })
 
+  // Prisma sends a SELECT and an UPDATE for each participant in `updateMany`,
+  // so leave them all out when no name has changed.
+  const existingNames = new Map(
+    existingGroup.participants.map(({ id, name }) => [id, name]),
+  )
+  const submittedParticipants = groupFormValues.participants.filter(
+    (participant) => participant.id !== undefined,
+  )
+  const hasRenamedParticipant = submittedParticipants.some(
+    ({ id, name }) => existingNames.get(id!) !== name,
+  )
+
   return prisma.group.update({
     where: { id: groupId },
     data: {
@@ -375,14 +387,14 @@ export async function updateGroup(
         deleteMany: existingGroup.participants.filter(
           (p) => !groupFormValues.participants.some((p2) => p2.id === p.id),
         ),
-        updateMany: groupFormValues.participants
-          .filter((participant) => participant.id !== undefined)
-          .map((participant) => ({
-            where: { id: participant.id },
-            data: {
-              name: participant.name,
-            },
-          })),
+        updateMany: hasRenamedParticipant
+          ? submittedParticipants.map((participant) => ({
+              where: { id: participant.id },
+              data: {
+                name: participant.name,
+              },
+            }))
+          : [],
         createMany: {
           data: groupFormValues.participants
             .filter((participant) => participant.id === undefined)
